@@ -8,6 +8,7 @@ export const DEFAULT_GARMENT_TRANSFORM: GarmentTransform = {
   scaleX: 1,
   scaleY: 1,
   rotate: 0,
+  pairSpread: 0,
 };
 
 export const TRANSFORM_LIMITS = {
@@ -15,6 +16,7 @@ export const TRANSFORM_LIMITS = {
   offsetY: [-150, 150] as const,
   scale: [0.5, 1.85] as const,
   rotate: [-45, 45] as const,
+  pairSpread: [-28, 68] as const,
 };
 
 export function isTransformModified(t?: GarmentTransform): boolean {
@@ -24,7 +26,8 @@ export function isTransformModified(t?: GarmentTransform): boolean {
     Math.abs(t.offsetY) >= 0.5 ||
     Math.abs(t.scaleX - 1) >= 0.005 ||
     Math.abs(t.scaleY - 1) >= 0.005 ||
-    Math.abs(t.rotate ?? 0) >= 0.5
+    Math.abs(t.rotate ?? 0) >= 0.5 ||
+    Math.abs(t.pairSpread ?? 0) >= 0.5
   );
 }
 

@@ -60,6 +60,7 @@ interface OutfitFigureCanvasProps {
   onChangeEditMode?: (mode: CanvasEditMode) => void;
   layerOrder?: CanvasLayerId[];
   hiddenLayers?: HiddenLayersMap;
+  clipUnderUpper?: boolean;
   onToggleLayerVisibility?: (layerId: CanvasLayerId) => void;
   onSetLayerVisible?: (layerId: CanvasLayerId, visible: boolean) => void;
   svgRef?: React.RefObject<SVGSVGElement | null>;
@@ -115,6 +116,28 @@ const SHORT_OR_SKIRT_SILHOUETTES = new Set([
   'pleated-skirt',
 ]);
 
+/** Sleeveless or short-sleeve silhouettes that should not clip full sleeves underneath them */
+const NON_ENCLOSING_UPPER_SILHOUETTES = new Set([
+  'vest',
+  'utility-vest',
+  'tank',
+  'camisole',
+  'crew-tee',
+  'vneck-tee',
+  'polo',
+  'crop-top',
+]);
+
+type UpperContainerCat = 'outer' | 'mid' | 'inner';
+
+interface UpperContainerMaskInfo {
+  cat: UpperContainerCat;
+  fgLayerId: CanvasLayerId;
+  orderIndex: number;
+  url: string;
+  box: SpriteBox;
+}
+
 export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
   outfit,
   wardrobe,
@@ -126,6 +149,7 @@ export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
   onChangeEditMode,
   layerOrder,
   hiddenLayers,
+  clipUnderUpper = true,
   onToggleLayerVisibility,
   onSetLayerVisible,
   svgRef,
@@ -426,8 +450,88 @@ export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
           clipTopY={options?.clipTopY}
           clipBottomY={options?.clipBottomY}
           splitEarrings={options?.splitEarrings}
+          pairSpread={cat === 'shoes' ? (slotData.transform?.pairSpread ?? 0) : 0}
         />
       </g>
+    );
+  };
+
+  // Pre-compute silhouettes of active sleeved upper-body garments so lower shirts
+  // are masked inside every upper garment above them (never poking out past shoulders/sleeves/edges)
+  const upperContainers: UpperContainerMaskInfo[] = [];
+  if (clipUnderUpper) {
+    const candidates: Array<{
+      cat: UpperContainerCat;
+      slotData: NonNullable<ReturnType<typeof getSlot>> | null;
+      fgLayerId: CanvasLayerId;
+    }> = [
+      { cat: 'outer', slotData: outer, fgLayerId: 'outer_fg' },
+      { cat: 'mid', slotData: mid, fgLayerId: 'mid_fg' },
+      { cat: 'inner', slotData: onePiece ? null : inner, fgLayerId: 'inner_fg' },
+    ];
+
+    for (const c of candidates) {
+      if (!c.slotData || effectiveHidden[c.fgLayerId]) continue;
+      if (NON_ENCLOSING_UPPER_SILHOUETTES.has(c.slotData.item.silhouette)) continue;
+
+      const effectiveFit = c.slotData.fit ?? c.slotData.item.defaultFit;
+      const effectiveRise = c.slotData.rise ?? c.slotData.item.defaultRise;
+      const effectiveStyling =
+        c.slotData.stylingState ?? c.slotData.item.defaultStylingState;
+      const resolved = resolveGarmentSprite(
+        c.cat,
+        c.slotData.item.silhouette,
+        effectiveFit,
+        effectiveStyling,
+      );
+      const baseBox = getSpritePlacement(c.cat, c.slotData.item.silhouette, resolved, {
+        fit: effectiveFit,
+        rise: effectiveRise,
+        stylingState: effectiveStyling,
+        mannequin,
+        rigJoints,
+      });
+      const box = applyGarmentTransform(baseBox, c.slotData.transform);
+      const orderIndex = effectiveLayerOrder.indexOf(c.fgLayerId);
+      if (orderIndex >= 0) {
+        upperContainers.push({
+          cat: c.cat,
+          fgLayerId: c.fgLayerId,
+          orderIndex,
+          url: resolved.url,
+          box,
+        });
+      }
+    }
+  }
+
+  const wrapWithUpperContainment = (
+    targetCat: 'inner' | 'mid' | 'outer' | 'one_piece',
+    targetFgLayerId: CanvasLayerId,
+    layerKey: string,
+    node: React.ReactNode,
+  ): React.ReactNode => {
+    if (!clipUnderUpper || !node || upperContainers.length === 0) return node;
+    const targetOrderIdx = effectiveLayerOrder.indexOf(targetFgLayerId);
+    if (targetOrderIdx < 0) return node;
+
+    const enclosing = upperContainers.filter(
+      (c) => c.cat !== targetCat && c.orderIndex < targetOrderIdx,
+    );
+    if (enclosing.length === 0) return node;
+
+    const variant = targetCat === 'one_piece' ? '-onepiece' : '';
+
+    return enclosing.reduce<React.ReactNode>(
+      (acc, container, idx) => (
+        <g
+          key={`${layerKey}-clip-${container.cat}-${idx}`}
+          mask={`url(#${uid}-contain-${container.cat}${variant})`}
+        >
+          {acc}
+        </g>
+      ),
+      node,
     );
   };
 
@@ -444,13 +548,35 @@ export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
           ? renderSlotLayer('bag', bag, { shadow: 'soft' })
           : null;
       case 'outer_bg':
-        return renderSlotLayer('outer', outer, { layer: 'bg' });
+        return wrapWithUpperContainment(
+          'outer',
+          'outer_fg',
+          'outer_bg',
+          renderSlotLayer('outer', outer, { layer: 'bg' }),
+        );
       case 'mid_bg':
-        return renderSlotLayer('mid', mid, { layer: 'bg' });
+        return wrapWithUpperContainment(
+          'mid',
+          'mid_fg',
+          'mid_bg',
+          renderSlotLayer('mid', mid, { layer: 'bg' }),
+        );
       case 'one_piece_bg':
-        return renderSlotLayer('one_piece', onePiece, { layer: 'bg' });
+        return wrapWithUpperContainment(
+          'one_piece',
+          'one_piece_fg',
+          'one_piece_bg',
+          renderSlotLayer('one_piece', onePiece, { layer: 'bg' }),
+        );
       case 'inner_bg':
-        return !onePiece ? renderSlotLayer('inner', inner, { layer: 'bg' }) : null;
+        return !onePiece
+          ? wrapWithUpperContainment(
+              'inner',
+              'inner_fg',
+              'inner_bg',
+              renderSlotLayer('inner', inner, { layer: 'bg' }),
+            )
+          : null;
       case 'pants_bg':
         return !onePiece ? renderSlotLayer('pants', pants, { layer: 'bg' }) : null;
       case 'hat_bg':
@@ -485,18 +611,38 @@ export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
         return renderSlotLayer('ring', ring, { shadow: 'tight' });
       case 'inner_fg':
         return !onePiece
-          ? renderSlotLayer('inner', inner, {
-              layer: 'fg',
-              shadow: 'tight',
-              clipBottomY: innerTucked ? waistY + 14 : undefined,
-            })
+          ? wrapWithUpperContainment(
+              'inner',
+              'inner_fg',
+              'inner_fg',
+              renderSlotLayer('inner', inner, {
+                layer: 'fg',
+                shadow: 'tight',
+                clipBottomY: innerTucked ? waistY + 14 : undefined,
+              }),
+            )
           : null;
       case 'one_piece_fg':
-        return renderSlotLayer('one_piece', onePiece, { layer: 'fg', shadow: 'soft' });
+        return wrapWithUpperContainment(
+          'one_piece',
+          'one_piece_fg',
+          'one_piece_fg',
+          renderSlotLayer('one_piece', onePiece, { layer: 'fg', shadow: 'soft' }),
+        );
       case 'mid_fg':
-        return renderSlotLayer('mid', mid, { layer: 'fg', shadow: 'soft' });
+        return wrapWithUpperContainment(
+          'mid',
+          'mid_fg',
+          'mid_fg',
+          renderSlotLayer('mid', mid, { layer: 'fg', shadow: 'soft' }),
+        );
       case 'outer_fg':
-        return renderSlotLayer('outer', outer, { layer: 'fg', shadow: 'soft' });
+        return wrapWithUpperContainment(
+          'outer',
+          'outer_fg',
+          'outer_fg',
+          renderSlotLayer('outer', outer, { layer: 'fg', shadow: 'soft' }),
+        );
       case 'mid_hood':
         return renderSlotLayer('mid', mid, { layer: 'hood', shadow: 'tight' });
       case 'necklace':
@@ -682,10 +828,38 @@ export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
             </button>
           </div>
 
+          {activeCategory === 'shoes' && activeEquippedSlot && onUpdateSlot && (
+            <div className="flex items-center gap-2 bg-white/95 border border-[#DDD9CF] rounded-[2px] px-2.5 py-1 shadow-sm">
+              <span className="text-[11px] font-medium text-[#262523] whitespace-nowrap">
+                ระยะห่างรองเท้า
+              </span>
+              <input
+                type="range"
+                min={TRANSFORM_LIMITS.pairSpread[0]}
+                max={TRANSFORM_LIMITS.pairSpread[1]}
+                step={1}
+                value={activeTransform.pairSpread ?? 0}
+                onChange={(e) => {
+                  const spread = Number(e.target.value);
+                  const next = { ...activeTransform, pairSpread: spread };
+                  onUpdateSlot('shoes', {
+                    transform: isTransformModified(next) ? next : undefined,
+                  });
+                }}
+                aria-label="ปรับระยะห่างรองเท้าทั้งสองข้าง"
+                className="w-28 accent-[#B8332A] h-1.5 cursor-pointer"
+              />
+              <span className="text-[11px] font-mono tabular-nums text-[#161615] w-8 text-right">
+                {(activeTransform.pairSpread ?? 0) > 0 ? '+' : ''}
+                {Math.round(activeTransform.pairSpread ?? 0)}
+              </span>
+            </div>
+          )}
+
           <div className="pointer-events-none bg-[#161615]/90 text-white text-[11px] px-2.5 py-0.5 rounded-[2px] tracking-wide whitespace-nowrap font-mono">
             {activeEquippedSlot ? (
               isDraggingGarment || isActiveGarmentModified ? (
-                `X:${activeTransform.offsetX >= 0 ? '+' : ''}${activeTransform.offsetX}  Y:${activeTransform.offsetY >= 0 ? '+' : ''}${activeTransform.offsetY} · ${Math.round(activeTransform.scaleX * 100)}%×${Math.round(activeTransform.scaleY * 100)}%${activeTransform.rotate ? ` · ${activeTransform.rotate > 0 ? '+' : ''}${activeTransform.rotate}°` : ''}`
+                `X:${activeTransform.offsetX >= 0 ? '+' : ''}${activeTransform.offsetX}  Y:${activeTransform.offsetY >= 0 ? '+' : ''}${activeTransform.offsetY} · ${Math.round(activeTransform.scaleX * 100)}%×${Math.round(activeTransform.scaleY * 100)}%${activeTransform.rotate ? ` · ${activeTransform.rotate > 0 ? '+' : ''}${activeTransform.rotate}°` : ''}${activeTransform.pairSpread ? ` · ห่าง:${activeTransform.pairSpread > 0 ? '+' : ''}${Math.round(activeTransform.pairSpread)}` : ''}`
               ) : (
                 <span className="font-sans">
                   ลากกรอบเพื่อย้าย · ลากมุมหรือขอบเพื่อปรับขนาด · คลิกชิ้นอื่นเพื่อสลับ
@@ -938,6 +1112,154 @@ export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
             <feComposite in="flood" in2="SourceAlpha" operator="in" result="tinted" />
             <feBlend in="SourceGraphic" in2="tinted" mode="multiply" />
           </filter>
+
+          {/* Left/Right-Only Upper-Garment Containment Masks
+              Clips lower shirts horizontally inside the upper garment's left & right edges,
+              while keeping top neckline/collars and bottom hems/cuffs cleanly visible. */}
+          {clipUnderUpper && upperContainers.length > 0 && (
+            <>
+              {/* Horizontal-only erosion so left/right edges tuck cleanly behind the upper ink outline */}
+              <filter
+                id={`${uid}-contain-h`}
+                x="-5%"
+                y="-5%"
+                width="110%"
+                height="110%"
+                colorInterpolationFilters="sRGB"
+              >
+                <feMorphology
+                  in="SourceAlpha"
+                  operator="erode"
+                  radius="0.85 0"
+                  result="eroded"
+                />
+                <feFlood floodColor="#FFFFFF" result="white" />
+                <feComposite in="white" in2="eroded" operator="in" />
+              </filter>
+
+              {/* Strict downward-only vertical extrusion (dilate ±95px then offset +95px => [0, +190px]) */}
+              <filter
+                id={`${uid}-contain-down`}
+                filterUnits="userSpaceOnUse"
+                x="-40"
+                y="-40"
+                width="460"
+                height="760"
+                colorInterpolationFilters="sRGB"
+              >
+                <feMorphology
+                  in="SourceAlpha"
+                  operator="erode"
+                  radius="0.85 0"
+                  result="h_eroded"
+                />
+                <feMorphology
+                  in="h_eroded"
+                  operator="dilate"
+                  radius="0 95"
+                  result="v_dil"
+                />
+                <feOffset in="v_dil" dx="0" dy="95" result="down_only" />
+                <feFlood floodColor="#FFFFFF" result="white" />
+                <feComposite in="white" in2="down_only" operator="in" />
+              </filter>
+
+              {upperContainers.map((c) => {
+                const cx = c.box.x + c.box.w / 2;
+                const cy = c.box.y + c.box.h / 2;
+                const rot = c.box.rotate
+                  ? `rotate(${c.box.rotate} ${cx} ${cy})`
+                  : undefined;
+                const extrudeStartY = c.box.y + c.box.h * 0.55;
+                const lowerClipId = `${uid}-contain-lower-${c.cat}`;
+                const shoulderY = Math.max(0, c.box.y + Math.min(36, c.box.h * 0.14));
+                const lowerBodyY = Math.min(680, c.box.y + c.box.h - 4);
+
+                const horizontalOnlyMaskContent = (
+                  <>
+                    {/* 1. Exact upper-garment silhouette (locks left/right edges from shoulders down through sleeves & torso) */}
+                    <g transform={rot}>
+                      <image
+                        href={c.url}
+                        x={c.box.x}
+                        y={c.box.y}
+                        width={c.box.w}
+                        height={c.box.h}
+                        preserveAspectRatio={c.box.fitFill ? 'none' : 'xMidYMid meet'}
+                        filter={`url(#${uid}-contain-h)`}
+                      />
+                    </g>
+
+                    {/* 2. Downward-only projection of lower torso & cuffs so hems/cuffs extend freely below within left/right bounds */}
+                    <g transform={rot} filter={`url(#${uid}-contain-down)`}>
+                      <image
+                        href={c.url}
+                        x={c.box.x}
+                        y={c.box.y}
+                        width={c.box.w}
+                        height={c.box.h}
+                        preserveAspectRatio={c.box.fitFill ? 'none' : 'xMidYMid meet'}
+                        clipPath={`url(#${lowerClipId})`}
+                      />
+                    </g>
+
+                    {/* 3. Unclipped full-width head & collar zone above shoulder line */}
+                    <rect
+                      x={0}
+                      y={0}
+                      width={380}
+                      height={shoulderY}
+                      fill="#FFFFFF"
+                    />
+                  </>
+                );
+
+                return (
+                  <React.Fragment key={`contain-masks-${c.cat}`}>
+                    <clipPath id={lowerClipId}>
+                      <rect
+                        x={c.box.x - 10}
+                        y={extrudeStartY}
+                        width={c.box.w + 20}
+                        height={Math.max(0, c.box.h * 0.45 + 10)}
+                      />
+                    </clipPath>
+
+                    <mask
+                      id={`${uid}-contain-${c.cat}`}
+                      maskUnits="userSpaceOnUse"
+                      maskContentUnits="userSpaceOnUse"
+                      x="0"
+                      y="0"
+                      width="380"
+                      height="680"
+                    >
+                      {horizontalOnlyMaskContent}
+                    </mask>
+
+                    <mask
+                      id={`${uid}-contain-${c.cat}-onepiece`}
+                      maskUnits="userSpaceOnUse"
+                      maskContentUnits="userSpaceOnUse"
+                      x="0"
+                      y="0"
+                      width="380"
+                      height="680"
+                    >
+                      {horizontalOnlyMaskContent}
+                      <rect
+                        x="0"
+                        y={lowerBodyY}
+                        width="380"
+                        height={Math.max(0, 680 - lowerBodyY)}
+                        fill="#FFFFFF"
+                      />
+                    </mask>
+                  </React.Fragment>
+                );
+              })}
+            </>
+          )}
         </defs>
 
         {/* Studio Cyclorama Backdrop & Seamless Floor Horizon */}
@@ -964,7 +1286,11 @@ export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
         {(showMannequin || (shoes !== null && !effectiveHidden.shoes)) && (
           <>
             <ellipse
-              cx={rigJoints.ankleL.x}
+              cx={
+                showMannequin
+                  ? rigJoints.ankleL.x
+                  : rigJoints.ankleL.x - (shoes?.transform?.pairSpread ?? 0) / 2
+              }
               cy="645"
               rx="24"
               ry="4.8"
@@ -972,7 +1298,11 @@ export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
               filter={`url(#${uid}-floor-blur)`}
             />
             <ellipse
-              cx={rigJoints.ankleR.x}
+              cx={
+                showMannequin
+                  ? rigJoints.ankleR.x
+                  : rigJoints.ankleR.x + (shoes?.transform?.pairSpread ?? 0) / 2
+              }
               cy="645"
               rx="24"
               ry="4.8"

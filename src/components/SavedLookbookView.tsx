@@ -28,7 +28,7 @@ export const SavedLookbookView: React.FC<SavedLookbookViewProps> = ({
           <div className="flex items-center gap-2 text-xs text-[#78746C] tabular-nums">
             <span className="font-serif tracking-widest text-[#B8332A]">スタイル帳</span>
             <span aria-hidden="true">/</span>
-            <span>Fushion Personal Lookbook · บันทึกไว้ทั้งหมด {savedLooks.length} ลุค</span>
+            <span>fu-shi-on Personal Lookbook · บันทึกไว้ทั้งหมด {savedLooks.length} ลุค</span>
           </div>
           <h1 className="font-serif text-2xl md:text-3xl font-semibold text-[#161615] tracking-tight mt-1.5">
             สมุดลุคที่บันทึกไว้
@@ -53,7 +53,7 @@ export const SavedLookbookView: React.FC<SavedLookbookViewProps> = ({
             ยังไม่มีลุคที่บันทึกไว้
           </p>
           <p className="text-sm text-[#6E6A63] max-w-md mx-auto">
-            ลองจัดชุดในสตูดิโอ Fushion ทั้ง 17 หมวด แล้วกดปุ่ม &ldquo;บันทึกลุค&rdquo;
+            ลองจัดชุดในสตูดิโอ fu-shi-on ทั้ง 17 หมวด แล้วกดปุ่ม &ldquo;บันทึกลุค&rdquo;
             ที่มุมขวาบนเพื่อเก็บไว้เปรียบเทียบหรือใช้งานวันหลัง
           </p>
           <div className="pt-2">

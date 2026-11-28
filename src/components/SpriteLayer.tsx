@@ -23,13 +23,15 @@ interface TintedSpriteProps {
   splitEarrings?: boolean;
   /** Fill exact bounding box (preserveAspectRatio="none") for subtle perspective alignment */
   fitFill?: boolean;
+  /** Symmetric horizontal spacing offset between left & right halves of a paired sprite (e.g. shoes) */
+  pairSpread?: number;
 }
 
 /**
  * Renders a white-base transparent PNG fashion sprite inside SVG with:
  * 1. Rich multiply color tinting (preserves crisp black outlines + grey shading).
  * 2. Optional pattern overlay strictly masked to the garment interior via luminance mask.
- * 3. Support for mirrored half-sprites (slides/clogs in shoes_18.png) and split earrings.
+ * 3. Support for mirrored half-sprites (slides/clogs in shoes_18.png), split earrings, and pair spread.
  */
 export const TintedSprite: React.FC<TintedSpriteProps> = ({
   uid,
@@ -47,6 +49,7 @@ export const TintedSprite: React.FC<TintedSpriteProps> = ({
   clipBottomY,
   splitEarrings = false,
   fitFill = false,
+  pairSpread = 0,
 }) => {
   const imageHref = urlOverride ?? sprite.url;
   const tintHex = getEffectiveTintHex(color);
@@ -102,24 +105,28 @@ export const TintedSprite: React.FC<TintedSpriteProps> = ({
       );
     }
 
+    const halfW = w / 2;
+    const halfSpread = pairSpread / 2;
+
     if (sprite.halfMirror === 'left') {
       // Left half of shoes_18 is a slide; draw it on left AND horizontally mirrored on right
-      const halfW = w / 2;
       return (
         <>
           <clipPath id={lClip}>
             <rect x={x} y={y} width={halfW} height={h} />
           </clipPath>
-          <image
-            href={imageHref}
-            x={x}
-            y={y}
-            width={w}
-            height={h}
-            preserveAspectRatio={aspectMode}
-            clipPath={`url(#${lClip})`}
-          />
-          <g transform={`translate(${2 * (x + halfW)}, 0) scale(-1, 1)`}>
+          <g transform={halfSpread ? `translate(${-halfSpread}, 0)` : undefined}>
+            <image
+              href={imageHref}
+              x={x}
+              y={y}
+              width={w}
+              height={h}
+              preserveAspectRatio={aspectMode}
+              clipPath={`url(#${lClip})`}
+            />
+          </g>
+          <g transform={`translate(${2 * (x + halfW) + halfSpread}, 0) scale(-1, 1)`}>
             <image
               href={imageHref}
               x={x}
@@ -136,22 +143,59 @@ export const TintedSprite: React.FC<TintedSpriteProps> = ({
 
     if (sprite.halfMirror === 'right') {
       // Right half of shoes_18 is a clog; draw it on right AND horizontally mirrored on left
-      const halfW = w / 2;
       return (
         <>
           <clipPath id={rClip}>
             <rect x={x + halfW} y={y} width={halfW} height={h} />
           </clipPath>
-          <image
-            href={imageHref}
-            x={x}
-            y={y}
-            width={w}
-            height={h}
-            preserveAspectRatio={aspectMode}
-            clipPath={`url(#${rClip})`}
-          />
-          <g transform={`translate(${2 * (x + halfW)}, 0) scale(-1, 1)`}>
+          <g transform={halfSpread ? `translate(${halfSpread}, 0)` : undefined}>
+            <image
+              href={imageHref}
+              x={x}
+              y={y}
+              width={w}
+              height={h}
+              preserveAspectRatio={aspectMode}
+              clipPath={`url(#${rClip})`}
+            />
+          </g>
+          <g transform={`translate(${2 * (x + halfW) - halfSpread}, 0) scale(-1, 1)`}>
+            <image
+              href={imageHref}
+              x={x}
+              y={y}
+              width={w}
+              height={h}
+              preserveAspectRatio={aspectMode}
+              clipPath={`url(#${rClip})`}
+            />
+          </g>
+        </>
+      );
+    }
+
+    if (Math.abs(pairSpread) >= 0.25) {
+      // Split symmetrically down the center so left & right shoes move closer or further apart
+      return (
+        <>
+          <clipPath id={lClip}>
+            <rect x={x} y={y} width={halfW} height={h} />
+          </clipPath>
+          <clipPath id={rClip}>
+            <rect x={x + halfW} y={y} width={halfW} height={h} />
+          </clipPath>
+          <g transform={`translate(${-halfSpread}, 0)`}>
+            <image
+              href={imageHref}
+              x={x}
+              y={y}
+              width={w}
+              height={h}
+              preserveAspectRatio={aspectMode}
+              clipPath={`url(#${lClip})`}
+            />
+          </g>
+          <g transform={`translate(${halfSpread}, 0)`}>
             <image
               href={imageHref}
               x={x}
@@ -258,6 +302,7 @@ export const TintedSprite: React.FC<TintedSpriteProps> = ({
   const cy = y + h / 2;
   const groupTransform = rotate ? `rotate(${rotate} ${cx} ${cy})` : undefined;
 
+  const spreadPad = Math.max(0, pairSpread / 2);
   const hasClip = clipTopY !== undefined || clipBottomY !== undefined;
   const clipRectY = clipTopY !== undefined ? clipTopY : y - 10;
   const clipRectBottom = clipBottomY !== undefined ? clipBottomY : y + h + 10;
@@ -278,7 +323,12 @@ export const TintedSprite: React.FC<TintedSpriteProps> = ({
 
         {hasClip && (
           <clipPath id={clipId}>
-            <rect x={x - 10} y={clipRectY} width={w + 20} height={clipRectH} />
+            <rect
+              x={x - 10 - spreadPad}
+              y={clipRectY}
+              width={w + 20 + spreadPad * 2}
+              height={clipRectH}
+            />
           </clipPath>
         )}
 
@@ -296,9 +346,9 @@ export const TintedSprite: React.FC<TintedSpriteProps> = ({
       {/* Subtle pattern texture strictly inside white fabric regions */}
       {pattern !== 'solid' && !splitEarrings && (
         <rect
-          x={x}
+          x={x - spreadPad}
           y={y}
-          width={w}
+          width={w + spreadPad * 2}
           height={h}
           fill={`url(#${patId})`}
           mask={`url(#${maskId})`}

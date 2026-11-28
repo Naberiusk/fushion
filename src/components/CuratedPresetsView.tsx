@@ -52,13 +52,13 @@ export const CuratedPresetsView: React.FC<CuratedPresetsViewProps> = ({
         <div className="flex items-center gap-2 text-xs text-[#78746C]">
           <span className="font-serif tracking-widest text-[#B8332A]">特集ルック</span>
           <span aria-hidden="true">/</span>
-          <span>Fushion Editorial Lookbook · 6 โครงสร้างการแต่งตัว</span>
+          <span>fu-shi-on Editorial Lookbook · 6 โครงสร้างการแต่งตัว</span>
         </div>
         <h1 className="font-serif text-2xl md:text-3xl font-semibold text-[#161615] tracking-tight mt-1.5 [text-wrap:balance]">
           ลุคแนะนำพร้อมปรับแต่งต่อได้ทันที
         </h1>
         <p className="text-sm text-[#5C5953] mt-2 leading-relaxed">
-          เลือกชุดตั้งต้นที่ใกล้เคียงกับสไตล์หรือโอกาสที่ต้องการ แล้วนำเข้าสู่สตูดิโอ Fushion เพื่อเปลี่ยนสี
+          เลือกชุดตั้งต้นที่ใกล้เคียงกับสไตล์หรือโอกาสที่ต้องการ แล้วนำเข้าสู่สตูดิโอ fu-shi-on เพื่อเปลี่ยนสี
           สลับชิ้น หรือถอดเลเยอร์ให้เข้ากับเสื้อผ้าในตู้ของคุณ
         </p>
       </div>

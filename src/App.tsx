@@ -58,6 +58,7 @@ const STORAGE_KEYS = {
   CUSTOM_ITEMS: 'fushion_custom_wardrobe_v1',
   LAYER_ORDER: 'fushion_layer_order_v1',
   HIDDEN_LAYERS: 'fushion_hidden_layers_v1',
+  CLIP_UNDER_UPPER: 'fushion_clip_under_upper_v1',
 };
 
 const LEGACY_KEYS = {
@@ -122,6 +123,9 @@ export default function App() {
   );
   const [hiddenLayers, setHiddenLayers] = useState<HiddenLayersMap>(() =>
     safeLoad<HiddenLayersMap>(STORAGE_KEYS.HIDDEN_LAYERS, '', {}),
+  );
+  const [clipUnderUpper, setClipUnderUpper] = useState<boolean>(() =>
+    safeLoad<boolean>(STORAGE_KEYS.CLIP_UNDER_UPPER, '', true),
   );
   const [locks, setLocks] = useState<LockedSlots>(INITIAL_LOCKS);
   const [savedLooks, setSavedLooks] = useState<SavedLook[]>(() =>
@@ -206,6 +210,17 @@ export default function App() {
     }
   }, [hiddenLayers]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.CLIP_UNDER_UPPER,
+        JSON.stringify(clipUnderUpper),
+      );
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [clipUnderUpper]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     if (toastTimerRef.current) {
@@ -229,7 +244,18 @@ export default function App() {
         stylingState: sameItem
           ? prev[cat]!.stylingState
           : item.defaultStylingState,
-        transform: sameItem ? prev[cat]!.transform : undefined,
+        transform: sameItem
+          ? prev[cat]!.transform
+          : cat === 'shoes' && prev.shoes?.transform?.pairSpread
+            ? {
+                offsetX: 0,
+                offsetY: 0,
+                scaleX: 1,
+                scaleY: 1,
+                rotate: 0,
+                pairSpread: prev.shoes.transform.pairSpread,
+              }
+            : undefined,
       };
 
       const next: OutfitState = { ...prev, [cat]: nextSlot };
@@ -365,7 +391,20 @@ export default function App() {
   const handleResetLayerStack = () => {
     setLayerOrder([...DEFAULT_LAYER_ORDER]);
     setHiddenLayers({});
+    setClipUnderUpper(true);
     showToast('รีเซ็ตลำดับและการแสดงผลเลเยอร์เป็นค่าเริ่มต้นแล้ว');
+  };
+
+  const handleToggleClipUnderUpper = () => {
+    setClipUnderUpper((prev) => {
+      const next = !prev;
+      showToast(
+        next
+          ? 'เปิดโหมดกันเสื้อทะลุขอบซ้าย-ขวาแล้ว'
+          : 'ปิดโหมดกันทะลุซ้าย-ขวา (แสดงขอบเสื้อเต็มทุกด้าน)',
+      );
+      return next;
+    });
   };
 
   const handleSmartShuffle = () => {
@@ -488,7 +527,7 @@ export default function App() {
         wardrobe,
       );
       if (ok) {
-        showToast('ดาวน์โหลดภาพ Fushion Lookboard PNG เรียบร้อย');
+        showToast('ดาวน์โหลดภาพ fu-shi-on Lookboard PNG เรียบร้อย');
       } else {
         showToast('ไม่สามารถสร้างภาพได้ในขณะนี้');
       }
@@ -507,13 +546,22 @@ export default function App() {
       {/* Strict 3-Zone Top Bar Contract — Japanese Editorial Header */}
       <header className="sticky top-0 z-30 bg-[#FAF9F5]/95 backdrop-blur-xs border-b border-[#161615]/14">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single text element wordmark in Shippori Mincho */}
+          {/* Zone 1: Wordmark in Shippori Mincho + crisp editorial BETA badge */}
           <button
             type="button"
             onClick={() => setActiveTab('studio')}
-            className="font-serif text-2xl font-semibold tracking-[0.14em] text-[#161615] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#B8332A]"
+            title="fu-shi-on (Beta — อยู่ระหว่างการพัฒนา)"
+            className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#B8332A]"
           >
-            Fushion
+            <span className="font-serif text-2xl font-semibold tracking-[0.12em] text-[#161615]">
+              fu-shi-on
+            </span>
+            <span
+              aria-label="เวอร์ชัน Beta อยู่ระหว่างการพัฒนา"
+              className="px-1.5 py-0.5 text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#B8332A] bg-[#FAF0EE] border border-[#B8332A]/45 rounded-[2px] leading-none"
+            >
+              BETA
+            </span>
           </button>
 
           {/* Zone 2: Clean single-line text navigation links with vermilion active underline */}
@@ -729,9 +777,11 @@ export default function App() {
                     activeCategory={activeCategory}
                     layerOrder={layerOrder}
                     hiddenLayers={hiddenLayers}
+                    clipUnderUpper={clipUnderUpper}
                     onSelectCategory={setActiveCategory}
                     onChangeLayerOrder={setLayerOrder}
                     onToggleLayerVisibility={handleToggleLayerVisibility}
+                    onToggleClipUnderUpper={handleToggleClipUnderUpper}
                     onShowAllLayers={handleShowAllLayers}
                     onResetLayerStack={handleResetLayerStack}
                   />
@@ -804,9 +854,11 @@ export default function App() {
                       activeCategory={activeCategory}
                       layerOrder={layerOrder}
                       hiddenLayers={hiddenLayers}
+                      clipUnderUpper={clipUnderUpper}
                       onSelectCategory={setActiveCategory}
                       onChangeLayerOrder={setLayerOrder}
                       onToggleLayerVisibility={handleToggleLayerVisibility}
+                      onToggleClipUnderUpper={handleToggleClipUnderUpper}
                       onShowAllLayers={handleShowAllLayers}
                       onResetLayerStack={handleResetLayerStack}
                     />
@@ -874,6 +926,7 @@ export default function App() {
                       onChangeEditMode={setCanvasEditMode}
                       layerOrder={layerOrder}
                       hiddenLayers={hiddenLayers}
+                      clipUnderUpper={clipUnderUpper}
                       onToggleLayerVisibility={handleToggleLayerVisibility}
                       onSetLayerVisible={handleSetLayerVisible}
                       svgRef={figureSvgRef}
@@ -939,12 +992,15 @@ export default function App() {
       {/* Quiet Japanese Editorial Footer with Hanko Seal */}
       <footer className="border-t border-[#161615]/14 mt-12 bg-[#F5F3EC]/60">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#6E6A63]">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <span className="jp-hanko" aria-hidden="true">
               融
             </span>
-            <span className="font-serif text-base font-semibold tracking-[0.12em] text-[#161615]">
-              Fushion
+            <span className="font-serif text-base font-semibold tracking-[0.1em] text-[#161615]">
+              fu-shi-on
+            </span>
+            <span className="px-1.5 py-0.5 text-[9px] font-mono font-medium uppercase tracking-[0.14em] text-[#B8332A] bg-[#FAF0EE] border border-[#B8332A]/40 rounded-[2px] leading-none">
+              BETA
             </span>
             <span aria-hidden="true" className="text-[#C7C2B8]">
               ·
@@ -954,7 +1010,7 @@ export default function App() {
             </span>
           </div>
           <span>
-            融合するファッション · สตูดิโอจัดชุด 17 หมวด พร้อมปรับทรง เนื้อผ้า และสไตล์การสวมใส่
+            融合するファッション · เวอร์ชัน Beta (อยู่ระหว่างการพัฒนา) · สตูดิโอจัดชุด 17 หมวด
           </span>
         </div>
       </footer>

@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   Lock,
+  MoveHorizontal,
   Plus,
   RotateCcw,
   Scaling,
@@ -324,6 +325,73 @@ export const WardrobePanel: React.FC<WardrobePanelProps> = ({
                         }`}
                       >
                         {STYLING_STATE_LABELS[stateOpt]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Dedicated Shoe Spacing Control (Left <-> Right) */}
+            {activeCategory === 'shoes' && (
+              <div className="border border-[#E4E0D7] rounded-[2px] bg-[#FAF9F5] p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#262523]">
+                    <MoveHorizontal className="w-3.5 h-3.5 text-[#B8332A]" />
+                    ระยะห่างรองเท้า (ซ้าย ↔ ขวา)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-mono tabular-nums text-[#161615]">
+                      {(currentTransform.pairSpread ?? 0) > 0 ? '+' : ''}
+                      {Math.round(currentTransform.pairSpread ?? 0)} px
+                    </span>
+                    {Math.abs(currentTransform.pairSpread ?? 0) >= 0.5 && (
+                      <button
+                        type="button"
+                        onClick={() => patchTransform({ pairSpread: 0 })}
+                        className="inline-flex items-center gap-0.5 text-[11px] text-[#6E6A63] hover:text-[#B8332A] transition-colors"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        รีเซ็ต
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <input
+                  type="range"
+                  min={TRANSFORM_LIMITS.pairSpread[0]}
+                  max={TRANSFORM_LIMITS.pairSpread[1]}
+                  step={1}
+                  value={currentTransform.pairSpread ?? 0}
+                  onChange={(e) =>
+                    patchTransform({ pairSpread: Number(e.target.value) })
+                  }
+                  aria-label="ปรับระยะห่างรองเท้าทั้งสองข้าง"
+                  className="w-full accent-[#B8332A] h-1.5 cursor-pointer"
+                />
+
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    { label: 'ชิด', value: -12 },
+                    { label: 'มาตรฐาน', value: 0 },
+                    { label: 'กว้าง', value: 16 },
+                    { label: 'กว้างมาก', value: 32 },
+                  ].map((preset) => {
+                    const active =
+                      Math.round(currentTransform.pairSpread ?? 0) === preset.value;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => patchTransform({ pairSpread: preset.value })}
+                        className={`py-1 text-[11px] rounded-[2px] border transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-[#161615] text-white border-[#161615] font-medium'
+                            : 'bg-white text-[#4A4843] border-[#E4E0D7] hover:border-[#161615]'
+                        }`}
+                      >
+                        {preset.label}
                       </button>
                     );
                   })}

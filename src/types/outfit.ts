@@ -104,6 +104,8 @@ export interface GarmentTransform {
   scaleX: number;
   scaleY: number;
   rotate?: number;
+  /** Horizontal spacing offset between left and right items in a pair (e.g. shoes) */
+  pairSpread?: number;
 }
 
 export interface EquippedSlot {

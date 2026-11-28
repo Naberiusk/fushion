@@ -128,7 +128,7 @@ export async function exportLookboardPng(
 
     ctx.fillStyle = '#B8332A';
     ctx.font = '600 14px "Shippori Mincho", "IBM Plex Sans Thai", serif';
-    ctx.fillText('FUSHION  ·  FUSION THE FASHION  /  コーディネート', rightX, 106);
+    ctx.fillText('FU-SHI-ON (BETA)  ·  FUSION THE FASHION  /  コーディネート', rightX, 106);
 
     ctx.fillStyle = '#161615';
     ctx.font = '600 32px "Shippori Mincho", "IBM Plex Sans Thai", serif';
@@ -210,7 +210,7 @@ export async function exportLookboardPng(
     const pngUrl = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = pngUrl;
-    a.download = `fushion-lookboard-${Date.now()}.png`;
+    a.download = `fu-shi-on-lookboard-${Date.now()}.png`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

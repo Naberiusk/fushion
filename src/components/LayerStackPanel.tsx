@@ -23,9 +23,11 @@ interface LayerStackPanelProps {
   activeCategory: CategoryId;
   layerOrder: CanvasLayerId[];
   hiddenLayers: HiddenLayersMap;
+  clipUnderUpper?: boolean;
   onSelectCategory: (cat: CategoryId) => void;
   onChangeLayerOrder: (next: CanvasLayerId[]) => void;
   onToggleLayerVisibility: (layerId: CanvasLayerId) => void;
+  onToggleClipUnderUpper?: () => void;
   onShowAllLayers: () => void;
   onResetLayerStack: () => void;
 }
@@ -36,9 +38,11 @@ export const LayerStackPanel: React.FC<LayerStackPanelProps> = ({
   activeCategory,
   layerOrder,
   hiddenLayers,
+  clipUnderUpper = true,
   onSelectCategory,
   onChangeLayerOrder,
   onToggleLayerVisibility,
+  onToggleClipUnderUpper,
   onShowAllLayers,
   onResetLayerStack,
 }) => {
@@ -135,11 +139,26 @@ export const LayerStackPanel: React.FC<LayerStackPanelProps> = ({
         </div>
       </div>
 
-      {/* Sub-filter Bar */}
-      <div className="px-3.5 py-1.5 bg-[#F6F4EE] border-b border-[#ECE8DF] flex items-center justify-between gap-2 shrink-0">
-        <span className="text-[10px] font-mono tracking-wider text-[#78746C]">
-          FRONT ↑ · BACK ↓
-        </span>
+      {/* Sub-filter & Clipping Options Bar */}
+      <div className="px-3.5 py-2 bg-[#F6F4EE] border-b border-[#ECE8DF] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 shrink-0">
+        {onToggleClipUnderUpper ? (
+          <label
+            title="ตัดเฉพาะขอบซ้าย-ขวาตั้งแต่แนวไหล่ลงไปไม่ให้เสื้อชั้นล่างโผล่เลยเสื้อชั้นบน (ช่วงคอ/หัวขึ้นไปและชายเสื้อด้านล่างปล่อยผ่านตามปกติ)"
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#262523] cursor-pointer select-none"
+          >
+            <input
+              type="checkbox"
+              checked={clipUnderUpper}
+              onChange={onToggleClipUnderUpper}
+              className="w-3 h-3 accent-[#B8332A] rounded-[1px]"
+            />
+            <span>กันทะลุซ้าย-ขวา</span>
+          </label>
+        ) : (
+          <span className="text-[10px] font-mono tracking-wider text-[#78746C]">
+            FRONT ↑ · BACK ↓
+          </span>
+        )}
         <label className="inline-flex items-center gap-1.5 text-[11px] text-[#5C5953] cursor-pointer select-none">
           <input
             type="checkbox"
@@ -147,7 +166,7 @@ export const LayerStackPanel: React.FC<LayerStackPanelProps> = ({
             onChange={(e) => setShowBgLayers(e.target.checked)}
             className="w-3 h-3 accent-[#161615] rounded-[1px]"
           />
-          <span>แสดงชิ้นหลัง (BG)</span>
+          <span>ชิ้นหลัง (BG)</span>
         </label>
       </div>
 
