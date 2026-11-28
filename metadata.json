@@ -1,0 +1,6 @@
+{
+  "name": "TANGTUA — สตูดิโอแมตช์เสื้อผ้า 10 ชั้น",
+  "description": "เว็บแอปสำหรับแมตช์เสื้อผ้าครบทุกชิ้นตั้งแต่หัวจรดเท้า ทั้งหมวก แว่น ผ้าพันคอ เสื้อชั้นนอก เสื้อชั้นกลาง เสื้อชั้นใน เข็มขัด กางเกง ถุงเท้า และรองเท้า",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

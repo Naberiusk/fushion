@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Thai", "Hiragino Kaku Gothic ProN", "Yu Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: #161615;
+    background-color: #faf9f5;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    outline-color: #b8332a;
+  }
+}
+
+/* Subtle Japanese Washi drafting grid for studio surfaces */
+.studio-grid-bg {
+  background-color: #fcfbf8;
+  background-image:
+    linear-gradient(to right, rgba(22, 22, 21, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 22, 21, 0.032) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Authentic Japanese vertical editorial typography (Tategaki) */
+.jp-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.24em;
+}
+
+/* Restrained Japanese Hanko (印) seal stamp */
+.jp-hanko {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #b8332a;
+  color: #b8332a;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 1px;
+  user-select: none;
+}
+
+/* Minimal sumi scrollbars */
+.thin-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(22, 22, 21, 0.16);
+  border-radius: 0;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(22, 22, 21, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
