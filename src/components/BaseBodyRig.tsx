@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { resolveAssetUrl } from '../data/spriteCatalog';
 
 export interface RigPose {
   leftUpperArm: number;
@@ -386,7 +387,7 @@ export const BaseBodyRig: React.FC<BaseBodyRigProps> = ({
   ) => (
     <g transform={`translate(${pivot.x}, ${pivot.y}) rotate(${angle})`}>
       <image
-        href={part.url}
+        href={resolveAssetUrl(part.url)}
         x={part.ox}
         y={part.oy}
         width={part.w}
@@ -398,7 +399,7 @@ export const BaseBodyRig: React.FC<BaseBodyRigProps> = ({
 
   const renderStaticPart = (part: StaticPartGeom) => (
     <image
-      href={part.url}
+      href={resolveAssetUrl(part.url)}
       x={part.x}
       y={part.y}
       width={part.w}

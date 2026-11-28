@@ -101,7 +101,33 @@ export function getEffectiveTintHex(hex: string): string {
   return `#${nr.toString(16).padStart(2, '0')}${ng.toString(16).padStart(2, '0')}${nb.toString(16).padStart(2, '0')}`;
 }
 
+/**
+ * Resolves root-relative static asset paths (e.g. "/sprites/...") against
+ * Vite's BASE_URL so builds work both at "/" and on GitHub Pages subpaths ("/<repo>/").
+ */
+export function resolveAssetUrl(assetPath: string): string {
+  if (!assetPath.startsWith('/')) return assetPath;
+  const base = import.meta.env.BASE_URL || '/';
+  return `${base.endsWith('/') ? base : `${base}/`}${assetPath.slice(1)}`;
+}
+
 export function resolveGarmentSprite(
+  category: CategoryId,
+  silhouette: string,
+  fit?: string,
+  stylingState?: StylingState,
+): ResolvedSprite {
+  const sprite = resolveRawGarmentSprite(category, silhouette, fit, stylingState);
+  return {
+    ...sprite,
+    url: resolveAssetUrl(sprite.url),
+    fgUrl: sprite.fgUrl ? resolveAssetUrl(sprite.fgUrl) : undefined,
+    bgUrl: sprite.bgUrl ? resolveAssetUrl(sprite.bgUrl) : undefined,
+    hoodUrl: sprite.hoodUrl ? resolveAssetUrl(sprite.hoodUrl) : undefined,
+  };
+}
+
+function resolveRawGarmentSprite(
   category: CategoryId,
   silhouette: string,
   fit?: string,
