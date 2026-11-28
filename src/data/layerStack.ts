@@ -22,6 +22,7 @@ export type CanvasLayerId =
   | 'socks'
   | 'body'
   | 'hat_bg'
+  | 'scarf_bg'
   | 'pants_bg'
   | 'inner_bg'
   | 'one_piece_bg'
@@ -67,6 +68,7 @@ export const DEFAULT_LAYER_ORDER: CanvasLayerId[] = [
   'socks',
   'body',
   'hat_bg',
+  'scarf_bg',
   'pants_bg',
   'inner_bg',
   'one_piece_bg',
@@ -80,7 +82,7 @@ export const LAYER_META_MAP: Record<CanvasLayerId, CanvasLayerMeta> = {
   hat_fg: { id: 'hat_fg', category: 'hat', label: 'หมวก', badge: 'FG', slice: 'fg' },
   glasses_fg: { id: 'glasses_fg', category: 'glasses', label: 'แว่นตา', slice: 'fg' },
   earrings: { id: 'earrings', category: 'earrings', label: 'ต่างหู', slice: 'full' },
-  scarf: { id: 'scarf', category: 'scarf', label: 'ผ้าพันคอ / เนกไท', slice: 'full' },
+  scarf: { id: 'scarf', category: 'scarf', label: 'ผ้าพันคอ / เนกไท', badge: 'FG', slice: 'fg' },
   necklace: { id: 'necklace', category: 'necklace', label: 'สร้อยคอ', slice: 'full' },
   mid_hood: { id: 'mid_hood', category: 'mid', label: 'ฮู้ด (เสื้อชั้นกลาง)', badge: 'HOOD', slice: 'hood' },
   outer_fg: { id: 'outer_fg', category: 'outer', label: 'เสื้อชั้นนอก', badge: 'FG', slice: 'fg' },
@@ -96,6 +98,7 @@ export const LAYER_META_MAP: Record<CanvasLayerId, CanvasLayerMeta> = {
   socks: { id: 'socks', category: 'socks', label: 'ถุงเท้า', slice: 'full' },
   body: { id: 'body', category: 'body', label: 'ตัวหุ่น (Base Body)', badge: 'BODY', slice: 'body' },
   hat_bg: { id: 'hat_bg', category: 'hat', label: 'หมวก (ด้านหลัง)', badge: 'BG', slice: 'bg' },
+  scarf_bg: { id: 'scarf_bg', category: 'scarf', label: 'ผ้าพันคอ / เนกไท (ด้านหลัง)', badge: 'BG', slice: 'bg' },
   pants_bg: { id: 'pants_bg', category: 'pants', label: 'กระโปรง (ด้านหลัง)', badge: 'BG', slice: 'bg' },
   inner_bg: { id: 'inner_bg', category: 'inner', label: 'เสื้อชั้นใน (ด้านหลัง)', badge: 'BG', slice: 'bg' },
   one_piece_bg: { id: 'one_piece_bg', category: 'one_piece', label: 'ชุดชิ้นเดียว (ด้านหลัง)', badge: 'BG', slice: 'bg' },
@@ -118,9 +121,17 @@ export function normalizeLayerOrder(raw: unknown): CanvasLayerId[] {
       cleaned.push(entry as CanvasLayerId);
     }
   }
-  for (const id of DEFAULT_LAYER_ORDER) {
+  for (let i = 0; i < DEFAULT_LAYER_ORDER.length; i++) {
+    const id = DEFAULT_LAYER_ORDER[i];
     if (!seen.has(id)) {
-      cleaned.push(id);
+      const prevId = i > 0 ? DEFAULT_LAYER_ORDER[i - 1] : null;
+      const prevIdx = prevId ? cleaned.indexOf(prevId) : -1;
+      if (prevIdx >= 0) {
+        cleaned.splice(prevIdx + 1, 0, id);
+      } else {
+        cleaned.push(id);
+      }
+      seen.add(id);
     }
   }
   return cleaned;

@@ -581,6 +581,8 @@ export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
         return !onePiece ? renderSlotLayer('pants', pants, { layer: 'bg' }) : null;
       case 'hat_bg':
         return renderSlotLayer('hat', hat, { layer: 'bg' });
+      case 'scarf_bg':
+        return renderSlotLayer('scarf', scarf, { layer: 'bg' });
       case 'body':
         return (
           <BaseBodyRig
@@ -648,7 +650,7 @@ export const OutfitFigureCanvas: React.FC<OutfitFigureCanvasProps> = ({
       case 'necklace':
         return renderSlotLayer('necklace', necklace, { shadow: 'tight' });
       case 'scarf':
-        return renderSlotLayer('scarf', scarf, { shadow: 'soft' });
+        return renderSlotLayer('scarf', scarf, { layer: 'fg', shadow: 'soft' });
       case 'earrings':
         return renderSlotLayer('earrings', earrings, {
           shadow: 'tight',

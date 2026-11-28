@@ -65,7 +65,7 @@ export interface SpriteBox {
 }
 
 function layeredSprite(
-  folder: 'headwear' | 'top' | 'mid' | 'outer' | 'outer-unzip' | 'skirt',
+  folder: 'headwear' | 'top' | 'mid' | 'outer' | 'outer-unzip' | 'skirt' | 'accessory',
   name: string,
   w: number,
   h: number,
@@ -204,16 +204,16 @@ function resolveRawGarmentSprite(
 
     case 'scarf': {
       if (silhouette === 'necktie') {
-        return { url: '/sprites/clothes/accessory/assesory_11.png', aspect: 219 / 636 };
+        return layeredSprite('accessory', 'assesory_11', 219, 636);
       }
       if (
         silhouette === 'neckerchief' ||
         silhouette === 'bandana' ||
         silhouette === 'bowtie'
       ) {
-        return { url: '/sprites/clothes/accessory/assesory_10.png', aspect: 237 / 280 };
+        return layeredSprite('accessory', 'assesory_10', 237, 280);
       }
-      return { url: '/sprites/clothes/accessory/assesory_09.png', aspect: 368 / 701 };
+      return layeredSprite('accessory', 'assesory_09', 368, 701);
     }
 
     case 'necklace': {
